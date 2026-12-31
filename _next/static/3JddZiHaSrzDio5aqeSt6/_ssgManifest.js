@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fmachine\u002F[id]","\u002Fplay\u002F[system]\u002F[slug]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()
