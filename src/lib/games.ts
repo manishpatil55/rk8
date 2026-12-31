@@ -50,6 +50,24 @@ export async function getApprovedCount(): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** how many games there are to play on each machine */
+export async function countBySystem(): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ id: games.systemId, n: sql<number>`count(*)` })
+    .from(games)
+    .where(approved)
+    .groupBy(games.systemId);
+  return Object.fromEntries(rows.map((r) => [r.id, r.n]));
+}
+
+export async function listGamesFor(systemId: string): Promise<Game[]> {
+  return db
+    .select()
+    .from(games)
+    .where(and(approved, eq(games.systemId, systemId)))
+    .orderBy(desc(games.playCount), games.title);
+}
+
 export async function getGameBySlug(
   systemId: string,
   slug: string,

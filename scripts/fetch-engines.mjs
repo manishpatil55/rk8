@@ -2,7 +2,7 @@
  * RK8 engine provisioning — self-hosts all three emulation engines into public/engines/.
  *
  *   EmulatorJS  → mirrored from the version-pinned EmulatorJS CDN path (runtime +
- *                 every libretro core the system matrix uses, threaded + plain WASM)
+ *                 every libretro core the system matrix uses, in all its builds)
  *   Ruffle      → copied from the version-pinned npm package @ruffle-rs/ruffle
  *   js-dos      → copied from the version-pinned npm package js-dos
  *
@@ -33,6 +33,12 @@ const IF_MISSING = process.argv.includes("--if-missing");
 // ---- pinned versions ------------------------------------------------------
 const EMULATORJS_VERSION = "4.2.3";
 const EJS_BASE = `https://cdn.emulatorjs.org/${EMULATORJS_VERSION}/data`;
+/** Each core is published in up to four builds and the emulator picks one from
+ *  the browser's graphics support and the player's settings. A build missing here
+ *  would make it reach out to EmulatorJS's own CDN, so mirror them all. */
+const CORE_BUILDS = ["", "-legacy", "-thread", "-thread-legacy"];
+/** bump the suffix when the list of mirrored files changes */
+const EMULATORJS_MIRROR = `${EMULATORJS_VERSION}+all-builds`;
 // Ruffle + js-dos versions are pinned by package.json / package-lock.json.
 
 const log = (m) => console.log(`[rk8:engines] ${m}`);
@@ -120,7 +126,7 @@ async function provisionEmulatorJS() {
   if (
     IF_MISSING &&
     existsSync(marker) &&
-    readFileSync(marker, "utf8").trim() === EMULATORJS_VERSION
+    readFileSync(marker, "utf8").trim() === EMULATORJS_MIRROR
   )
     return log("emulatorjs: present, skipping");
 
@@ -143,36 +149,28 @@ async function provisionEmulatorJS() {
   const cores = coresFromConfig();
   log(`emulatorjs: fetching ${cores.length} cores from the system matrix ...`);
 
-  // each core: report json + plain wasm + threaded wasm (where published)
-  const jobs = [];
-  for (const core of cores) {
-    jobs.push({ rel: `cores/reports/${core}.json`, optional: true });
-    jobs.push({ rel: `cores/${core}-wasm.data`, optional: true });
-    jobs.push({ rel: `cores/${core}-thread-wasm.data`, optional: true });
-  }
+  const jobs = cores.flatMap((core) => [
+    { rel: `cores/reports/${core}.json` },
+    ...CORE_BUILDS.map((b) => ({ rel: `cores/${core}${b}-wasm.data`, core })),
+  ]);
+  // fonts and shaders the PSP core cannot start without
+  if (cores.includes("ppsspp")) jobs.push({ rel: "cores/ppsspp-assets.zip" });
 
-  let fetched = 0;
+  let builds = 0;
+  let done = 0;
   const missingCores = new Set(cores);
-  const CONCURRENCY = 6;
-  for (let i = 0; i < jobs.length; i += CONCURRENCY) {
-    const batch = jobs.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      batch.map(async (j) => {
-        const r = await download(j.rel, path.join(dest, j.rel), {
-          optional: j.optional,
-        });
-        return { ...j, result: r };
-      }),
-    );
-    for (const r of results) {
-      if (r.result !== "absent" && r.rel.endsWith("-wasm.data")) {
-        fetched++;
-        const core = r.rel.replace(/^cores\//, "").replace(/(-thread)?-wasm\.data$/, "");
-        missingCores.delete(core);
+  const queue = [...jobs];
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const r = await download(job.rel, path.join(dest, job.rel), { optional: true });
+      if (r !== "absent" && job.core) {
+        builds++;
+        missingCores.delete(job.core);
       }
+      if (++done % 40 === 0) log(`emulatorjs: ${done}/${jobs.length} files ...`);
     }
-    if (i % 24 === 0 && i > 0) log(`emulatorjs: ${i}/${jobs.length} files ...`);
-  }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
 
   if (missingCores.size > 0) {
     warn(
@@ -180,9 +178,9 @@ async function provisionEmulatorJS() {
     );
   }
 
-  writeFileSync(marker, `${EMULATORJS_VERSION}\n`);
+  writeFileSync(marker, `${EMULATORJS_MIRROR}\n`);
   log(
-    `emulatorjs: provisioned v${EMULATORJS_VERSION} (${fetched} core builds mirrored, lazy-loaded per system at runtime)`,
+    `emulatorjs: provisioned v${EMULATORJS_VERSION} (${builds} core builds mirrored, lazy-loaded per system at runtime)`,
   );
 }
 

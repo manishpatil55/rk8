@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Page } from "@/components/ui/Page";
 
 export const metadata: Metadata = {
-  title: "Legal // rk8",
+  title: "Legal notice",
   description:
     "Legal notice, submission policy, and disclaimers for the RK8 retro gaming platform.",
 };
 
 export default function LegalPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-      <p className="hud-label">/// LEGAL</p>
-      <h1 className="mb-2 mt-1 font-mono text-3xl font-bold text-text">
-        Legal Notice
-      </h1>
-      <p className="prose-legal mb-10 text-dim">
-        RK8 is a non-commercial fan project — from one gamer to another. The
-        following explains what this platform is, what it is not, and the rules
-        for contributing to it.
-      </p>
+    <Page
+      title="Legal notice"
+      intro={
+        <>
+          RK8 is a non-commercial fan project — from one gamer to another. The
+          following explains what this platform is, what it is not, and the rules
+          for contributing to it.
+        </>
+      }
+    >
 
-      <article className="prose-legal flex flex-col gap-6">
+      <article className="mt-10 flex max-w-[68ch] flex-col gap-10 leading-relaxed">
         <Section title="Emulators are legal software">
           <p>
             The emulators RK8 runs in your browser are independently developed
@@ -28,8 +29,8 @@ export default function LegalPage() {
             itself is lawful. RK8 does not distribute any console BIOS or firmware;
             where a system requires one, you must supply your own, and it is
             stored only in your browser. See the{" "}
-            <Link href="/bios" className="text-cp-cyan hover:text-text">
-              BIOS policy
+            <Link href="/bios" className="cmd-link text-coin">
+              BIOS files
             </Link>
             .
           </p>
@@ -59,7 +60,7 @@ export default function LegalPage() {
             <li>
               Commercial copyrighted material is removed on sight, and repeat
               infringers are banned under our{" "}
-              <Link href="/dmca" className="text-cp-cyan hover:text-text">
+              <Link href="/dmca" className="cmd-link text-coin">
                 three-strikes policy
               </Link>
               .
@@ -88,31 +89,25 @@ export default function LegalPage() {
           <p>
             Every game page has a report button. Copyright owners can file a
             formal takedown notice through the{" "}
-            <Link href="/dmca" className="text-cp-cyan hover:text-text">
+            <Link href="/dmca" className="cmd-link text-coin">
               DMCA process
             </Link>{" "}
             without creating an account. For anything else, see our{" "}
-            <Link href="/contact" className="text-cp-cyan hover:text-text">
+            <Link href="/contact" className="cmd-link text-coin">
               contact page
             </Link>
             .
           </p>
         </Section>
       </article>
-    </div>
+    </Page>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-mono text-lg font-semibold text-text">{title}</h2>
+      <h2 className="text-2xl">{title}</h2>
       {children}
     </section>
   );

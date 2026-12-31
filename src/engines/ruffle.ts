@@ -1,12 +1,15 @@
 "use client";
 
-import type {
-  EmulationEngine,
-  EngineLoadOptions,
-  EngineStatus,
+import { asset } from "@/lib/site";
+import {
+  NO_CAPABILITIES,
+  type CoreOption,
+  type EmulationEngine,
+  type EngineLoadOptions,
+  type EngineStatus,
 } from "./types";
 
-const RUFFLE_BASE = "/engines/ruffle/";
+const RUFFLE_BASE = asset("/engines/ruffle/");
 
 declare global {
   interface Window {
@@ -47,21 +50,18 @@ function loadRuffleRuntime(): Promise<void> {
  */
 export class RuffleEngine implements EmulationEngine {
   readonly id = "ruffle" as const;
-  readonly capabilities = {
-    saveStates: false,
-    screenshots: false,
-    fastForward: false,
-  };
+  readonly capabilities = NO_CAPABILITIES;
 
   private player: any = null;
-  private objectUrl: string | null = null;
+  private disposed = false;
   private onStatus: ((s: EngineStatus) => void) | undefined;
 
   async load(opts: EngineLoadOptions): Promise<void> {
     this.onStatus = opts.onStatus;
-    this.onStatus?.({ phase: "mounting", message: "mounting swf..." });
+    this.onStatus?.({ phase: "mounting", message: "reading the game..." });
 
     await loadRuffleRuntime();
+    if (this.disposed) return;
 
     const ruffle = window.RufflePlayer.newest();
     const player = ruffle.createPlayer();
@@ -70,23 +70,31 @@ export class RuffleEngine implements EmulationEngine {
     opts.mount.appendChild(player);
     this.player = player;
 
-    const url =
-      opts.rom.kind === "url"
-        ? opts.rom.url
-        : (this.objectUrl = URL.createObjectURL(
-            new Blob([opts.rom.data], { type: "application/x-shockwave-flash" }),
-          ));
-
-    await player.ruffle().load({ url });
+    const { rom } = opts;
+    if (rom.kind === "url") await player.ruffle().load({ url: rom.url });
+    else {
+      const swf = rom.files.find((f) => f.name === rom.entry);
+      if (!swf) throw new Error("the game's main file is missing");
+      await player.ruffle().load({
+        data: await swf.blob.arrayBuffer(),
+        // Flash files its saves under the movie's address, so give each a fixed one
+        swfFileName: `${opts.gameKey.slice(0, 16)}.swf`,
+      });
+    }
     this.onStatus?.({ phase: "running" });
   }
 
-  async saveState(): Promise<Uint8Array> {
+  saveState(): Uint8Array {
     throw new Error("flash has no save states");
   }
 
-  async loadState(): Promise<void> {
+  loadState(): void {
     throw new Error("flash has no save states");
+  }
+
+  /** Flash saves live in this browser's own storage; Ruffle looks after them */
+  readSaves(): null {
+    return null;
   }
 
   async screenshot(): Promise<Blob | null> {
@@ -102,17 +110,52 @@ export class RuffleEngine implements EmulationEngine {
     }
   }
 
-  setFastForward(): void {
-    throw new Error("flash has no fast-forward");
+  restart(): void {
+    /* the player loads the movie again */
+  }
+
+  setFastForward(): void {}
+  setRewind(): void {}
+  setLook(): void {}
+  setTyping(): void {}
+
+  setPaused(on: boolean): void {
+    try {
+      const api = this.player?.ruffle?.();
+      if (on) api?.suspend?.();
+      else api?.resume?.();
+    } catch {
+      /* the movie keeps playing under the menu */
+    }
+  }
+
+  input(): void {}
+  videoSize(): null {
+    return null;
+  }
+  discs(): { count: number; current: number } {
+    return { count: 0, current: 0 };
+  }
+  setDisc(): void {}
+  options(): CoreOption[] {
+    return [];
+  }
+  setOption(): void {}
+
+  keyWindow(): Window | null {
+    return window;
+  }
+
+  focus(): void {
+    this.player?.focus?.();
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true;
     try {
       this.player?.remove();
     } finally {
       this.player = null;
-      if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
-      this.objectUrl = null;
       this.onStatus?.({ phase: "disposed" });
     }
   }

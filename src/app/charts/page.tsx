@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { coverUrl } from "@/lib/site";
 import Link from "next/link";
+import { GameMedia } from "@/components/arcade/GameMedia";
+import { CoverImage } from "@/components/games/CoverImage";
+import { Page } from "@/components/ui/Page";
 import { getSystem } from "@/config/systems.config";
 import { getMostPlayed } from "@/lib/games";
 
@@ -7,86 +11,46 @@ import { getMostPlayed } from "@/lib/games";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "charts",
-  description: "The most-played cartridges on RK8 — the community leaderboard.",
+  title: "Most played",
+  description: "The free games on RK8 that get played the most.",
 };
 
-/** compact play-count: 1240 -> "1.2k", 18400 -> "18k" (matches GameCard) */
-function formatPlays(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k`;
-  return String(n);
-}
-
 export default async function ChartsPage() {
-  const games = await getMostPlayed(50);
-  const anyPlays = games.some((g) => g.playCount > 0);
-
+  const games = (await getMostPlayed(50)).filter((g) => g.playCount > 0);
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <p className="hud-label text-cp-yellow">/// LEADERBOARD</p>
-        <Link href="/library" className="cmd-link shrink-0 text-dim hover:text-text">
-          &gt; browse all
-        </Link>
-      </div>
-      <h1 className="font-mono text-2xl font-bold text-text md:text-3xl">most played</h1>
-      <p className="mt-2 max-w-xl font-mono text-sm text-dim">
-        the cartridges the community reaches for most — anonymous play counts, ranked.
-      </p>
-
+    <Page
+      title="Most played"
+      intro="The free games people start the most. Plays are counted, players are not."
+      aside={<Link href="/library" className="cmd-link font-semibold text-coin">All free games</Link>}
+    >
       {games.length === 0 ? (
-        <p className="mt-8 border border-dashed border-line p-6 font-mono text-sm text-dim">
-          no cartridges mounted yet — run `npm run seed` to load the starter library.
-        </p>
+        <p className="mt-8 text-lg">Nothing has been played yet. The first game you start goes to the top.</p>
       ) : (
-        <ol className="mt-8 flex flex-col border">
-          {games.map((g, i) => {
-            const system = getSystem(g.systemId);
-            const rank = i + 1;
-            return (
-              <li
-                key={g.id}
-                className="flex items-center gap-3 border-b border-line/50 px-3 py-3 last:border-b-0 sm:gap-4 sm:px-4"
-              >
-                <span
-                  className={`w-7 shrink-0 text-right font-mono text-sm tabular-nums ${
-                    rank <= 3 ? "text-cp-yellow" : "text-dim"
-                  }`}
-                >
-                  {rank}
+        <ol className="mt-8 grid gap-x-12 md:grid-cols-2">
+          {games.map((g, i) => (
+            <li key={g.id} className="min-w-0 border-b">
+              <Link href={`/play/${g.systemId}/${g.slug}`} className="group flex items-center gap-4 rounded-lg py-3">
+                <span className={`w-8 shrink-0 text-lg font-bold tabular-nums ${i < 3 ? "text-coin" : "text-dim"}`}>{i + 1}</span>
+                <span aria-hidden className="w-14 shrink-0">
+                  <GameMedia systemId={g.systemId} title="">
+                    {g.coverPath ? <CoverImage src={coverUrl({ id: g.id, coverPath: g.coverPath })} /> : <span />}
+                  </GameMedia>
                 </span>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/play/${g.systemId}/${g.slug}`}
-                    className="block truncate font-mono text-sm text-text hover:text-cp-yellow"
-                  >
-                    {g.title}
-                  </Link>
-                  <span className="hud-label">
-                    {system?.shortName ?? g.systemId}
-                    {g.year ? ` // ${g.year}` : ""}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold group-hover:underline group-hover:underline-offset-4">{g.title}</span>
+                  <span className="block truncate text-sm text-dim">
+                    {getSystem(g.systemId)?.name.split(" / ")[0] ?? g.systemId}
+                    {g.year ? `, ${g.year}` : ""}
                   </span>
-                </div>
-                <span className="hud-data shrink-0" title={`${g.playCount} plays`}>
-                  {g.playCount > 0 ? (
-                    <span className="text-cp-cyan">
-                      <span aria-hidden>▸</span> {formatPlays(g.playCount)}
-                    </span>
-                  ) : (
-                    <span className="text-dim">—</span>
-                  )}
                 </span>
-              </li>
-            );
-          })}
+                <span className="shrink-0 tabular-nums">
+                  {g.playCount.toLocaleString("en")} {g.playCount === 1 ? "play" : "plays"}
+                </span>
+              </Link>
+            </li>
+          ))}
         </ol>
       )}
-
-      {games.length > 0 && !anyPlays && (
-        <p className="mt-4 hud-label text-dim">
-          no plays recorded yet — be the first to insert a coin.
-        </p>
-      )}
-    </div>
+    </Page>
   );
 }

@@ -6,8 +6,10 @@ import type { NextConfig } from "next";
  * same-origin or CORP-tagged — which is fine, because RK8 self-hosts everything
  * (engines, fonts, covers, ROM streams). Never add un-proxied third-party embeds.
  */
-const nextConfig: NextConfig = {
+const server: NextConfig = {
   outputFileTracingRoot: __dirname,
+  // its badge sits right on top of the phone tab bar
+  devIndicators: false,
   async headers() {
     return [
       {
@@ -32,4 +34,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/** plain files for a host like GitHub Pages; site/public/sw.js stands in for the headers */
+const files: NextConfig = {
+  outputFileTracingRoot: __dirname,
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+  trailingSlash: true,
+};
+
+export default process.env.NEXT_PUBLIC_FILES_ONLY === "1" ? files : server;

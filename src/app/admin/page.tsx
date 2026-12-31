@@ -7,6 +7,7 @@ import {
   recentAuditLog,
 } from "@/lib/moderation";
 import { listOpenReports, sweepExpiredDmca } from "@/lib/reports";
+import { Page } from "@/components/ui/Page";
 import { ModerationQueue, type QueueItem } from "@/components/admin/ModerationQueue";
 import { ReportsQueue, type ReportItem } from "@/components/admin/ReportsQueue";
 import {
@@ -14,7 +15,7 @@ import {
   type RestorableItem,
 } from "@/components/admin/RestorableGames";
 
-export const metadata: Metadata = { title: "moderation // rk8" };
+export const metadata: Metadata = { title: "Moderation" };
 // always live — never cache the queue or audit tail
 export const dynamic = "force-dynamic";
 
@@ -77,82 +78,56 @@ export default async function AdminPage() {
       : null,
   }));
 
+  const waiting = stats.pending === 1 ? "1 game is waiting" : `${stats.pending} games are waiting`;
+  const open = stats.openReports === 1 ? "1 report is open" : `${stats.openReports} reports are open`;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <p className="hud-label mb-1 text-cp-cyan">/// MODERATION</p>
-          <h1 className="font-mono text-2xl font-bold text-text md:text-3xl">
-            review queue
-          </h1>
-        </div>
-        <p className="hud-data">
-          {stats.pending} PENDING <span className="text-dim">//</span>{" "}
-          {stats.openReports} OPEN REPORTS <span className="text-dim">//</span>{" "}
-          {user.role.toUpperCase()}
-        </p>
-      </div>
-
-      <ModerationQueue items={items} canBan={user.role === "admin"} />
-
-      <section className="mt-12 border-t pt-8">
-        <h2 className="hud-label mb-4 text-text">
-          /// REPORTS — {reportItems.length} OPEN
-        </h2>
+    <Page title="Moderation" intro={`${waiting}, ${open}.`}>
+      <section aria-labelledby="queue" className="pt-10">
+        <h2 id="queue" className="mb-5 text-3xl">Waiting for review</h2>
+        <ModerationQueue items={items} canBan={user.role === "admin"} />
+      </section>
+      <section aria-labelledby="reports" className="pt-14">
+        <h2 id="reports" className="mb-5 text-3xl">Reports</h2>
         <ReportsQueue items={reportItems} nowMs={nowMs} />
       </section>
-
       {restorableItems.length > 0 && (
-        <section className="mt-12 border-t pt-8">
-          <h2 className="hud-label mb-4 text-text">
-            /// RESTORABLE — {restorableItems.length} REVERSIBLE TAKEDOWN
-            {restorableItems.length === 1 ? "" : "S"}
-          </h2>
+        <section aria-labelledby="restore" className="pt-14">
+          <h2 id="restore" className="mb-3 text-3xl">Taken down, can come back</h2>
           <RestorableGames items={restorableItems} />
         </section>
       )}
-
-      <section className="mt-12 border-t pt-8">
-        <h2 className="hud-label mb-4 text-text">/// AUDIT TRAIL — LAST {audit.length}</h2>
-        <div className="flex flex-col gap-px border">
-          {audit.length === 0 ? (
-            <p className="p-4 font-mono text-sm text-dim">no actions logged yet.</p>
-          ) : (
-            audit.map((a) => {
+      <section aria-labelledby="log" className="pt-14">
+        <h2 id="log" className="mb-3 text-3xl">What was done</h2>
+        {audit.length === 0 ? (
+          <p className="text-lg">Nothing yet.</p>
+        ) : (
+          <ul>
+            {audit.map((a) => {
               const meta = safeMeta(a.log.metaJson);
               return (
-                <div
-                  key={a.log.id}
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line/50 px-3 py-2 font-mono text-xs last:border-b-0"
-                >
+                <li key={a.log.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b py-3">
+                  <span className="tabular-nums text-dim">{new Date(a.log.createdAt).toISOString().replace("T", " ").slice(0, 16)}</span>
+                  <span className={`font-semibold ${actionColor(a.log.action)}`}>{a.log.action}</span>
+                  <span className="min-w-0 break-all">{a.log.target}</span>
                   <span className="text-dim">
-                    {new Date(a.log.createdAt).toISOString().replace("T", " ").slice(0, 19)}
+                    by {a.actorName || a.actorEmail || a.log.actorId || "RK8 itself"}
+                    {meta.reason && `: ${meta.reason}`}
                   </span>
-                  <span className={actionColor(a.log.action)}>
-                    {a.log.action.toUpperCase()}
-                  </span>
-                  <span className="text-text">{a.log.target}</span>
-                  <span className="text-dim">
-                    by {a.actorName || a.actorEmail || a.log.actorId || "system"}
-                  </span>
-                  {meta.reason && (
-                    <span className="text-dim">— “{meta.reason}”</span>
-                  )}
-                </div>
+                </li>
               );
-            })
-          )}
-        </div>
+            })}
+          </ul>
+        )}
       </section>
-    </div>
+    </Page>
   );
 }
 
 function actionColor(action: string): string {
-  if (action === "approve" || action === "restore") return "text-cp-yellow";
+  if (action === "approve" || action === "restore") return "text-go";
   if (action === "reject" || action === "takedown" || action === "ban")
-    return "text-cp-red";
-  return "text-cp-cyan";
+    return "text-stop";
+  return "";
 }
 
 function safeMeta(json: string): { reason?: string } {

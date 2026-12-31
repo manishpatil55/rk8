@@ -1,28 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Page } from "@/components/ui/Page";
 
 export const metadata: Metadata = {
-  title: "Contact // rk8",
+  title: "Contact",
   description: "How to reach RK8 — copyright notices, abuse reports, and general inquiries.",
 };
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-      <p className="hud-label">/// CONTACT</p>
-      <h1 className="mb-2 mt-1 font-mono text-3xl font-bold text-text">
-        Contact
-      </h1>
-      <p className="prose-legal mb-10 text-dim">
-        RK8 is a small non-commercial fan project. The fastest way to resolve
-        most issues is the right channel below.
-      </p>
+    <Page
+      title="Contact"
+      intro={
+        <>
+          RK8 is a small non-commercial fan project. The fastest way to resolve
+          most issues is the right channel below.
+        </>
+      }
+    >
 
-      <article className="prose-legal flex flex-col gap-6">
+      <article className="mt-10 flex max-w-[68ch] flex-col gap-10 leading-relaxed">
         <Section title="Copyright takedowns">
           <p>
             Copyright owners and their agents should use the{" "}
-            <Link href="/dmca" className="text-cp-cyan hover:text-text">
+            <Link href="/dmca" className="cmd-link text-coin">
               DMCA process
             </Link>
             . You can file a complete notice from the report button on any game
@@ -35,17 +36,15 @@ export default function ContactPage() {
           <p>
             For a broken game, incorrect information, or anything else about a
             particular listing, use the{" "}
-            <span className="text-text">report</span> button on that game&rsquo;s
+            <span className="font-semibold">report</span> button on that game&rsquo;s
             page. It routes straight to the moderation queue.
           </p>
         </Section>
 
         {/* clearly-marked operator placeholder — fill before going live */}
-        <section className="border border-cp-yellow/50 bg-cp-yellow/5 p-5">
-          <p className="hud-label mb-3 text-cp-yellow">
-            /// OPERATOR: REPLACE BEFORE LAUNCH — CONTACT DETAILS
-          </p>
-          <div className="prose-legal text-text">
+        <section className="rk8-panel p-5 md:p-6">
+          <p className="mb-3 font-semibold text-coin">Fill in before this site goes public: contact details</p>
+          <div>
             <p className="text-dim">
               General inquiries: [hello@your-domain.example]
               <br />
@@ -64,20 +63,14 @@ export default function ContactPage() {
           </p>
         </Section>
       </article>
-    </div>
+    </Page>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-mono text-lg font-semibold text-text">{title}</h2>
+      <h2 className="text-2xl">{title}</h2>
       {children}
     </section>
   );

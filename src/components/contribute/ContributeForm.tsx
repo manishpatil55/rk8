@@ -2,27 +2,29 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { Check } from "@/components/ui/Check";
+import { Alert, Field } from "@/components/ui/Page";
 import { MANUFACTURERS, getSystem, systemsFor } from "@/config/systems.config";
 import { bestSystem } from "@/lib/detect";
 
 const ERR: Record<string, string> = {
-  attestation: "you must confirm you have the right to share this file.",
-  invalid: "check the highlighted fields and try again.",
-  system: "pick a valid system.",
-  no_rom: "choose a rom file first.",
-  too_large: "rom exceeds the 256 MB limit.",
-  ext: "that file type isn't valid for the selected system.",
-  magic: "the file contents don't match the selected system.",
-  duplicate: "this exact rom is already in the library.",
-  pending_cap: "you already have 3 submissions awaiting review.",
-  cover_large: "cover image must be under 5 MB.",
-  cover_type: "cover must be a png, jpg, or webp.",
-  rate: "you're submitting too fast — wait a moment.",
-  auth: "your session expired — sign in again.",
-  banned: "this account can't contribute.",
-  email: "verify your email with your provider first.",
-  server: "something went wrong on our end — try again.",
-  form: "upload failed — try again.",
+  attestation: "Confirm that you have the right to share this file.",
+  invalid: "Check the fields and try again.",
+  system: "Choose the machine it runs on.",
+  no_rom: "Choose the game's file first.",
+  too_large: "The file is larger than 256 MB.",
+  ext: "That machine doesn't take this type of file.",
+  magic: "What is in the file doesn't match that machine.",
+  duplicate: "This exact file is already in the library.",
+  pending_cap: "Three of your games are waiting for review already.",
+  cover_large: "The cover is larger than 5 MB.",
+  cover_type: "The cover has to be a PNG, JPEG or WebP.",
+  rate: "That was a bit fast. Wait a moment, then try again.",
+  auth: "You were signed out. Sign in again.",
+  banned: "This account can't share games.",
+  email: "Confirm your email address with the service you sign in with first.",
+  server: "Something went wrong on our side. Try again.",
+  form: "The upload didn't go through. Try again.",
 };
 
 const MB = 1024 * 1024;
@@ -95,21 +97,15 @@ export function ContributeForm({ slotsLeft }: { slotsLeft: number }) {
     [file, systemId],
   );
 
-  if (done) {
+  if (done)
     return (
-      <div className="rk8-card notch-tr flex flex-col gap-4 p-6">
-        <p className="hud-label text-cp-yellow">/// SUBMISSION RECEIVED</p>
-        <p className="font-mono text-sm leading-relaxed text-text">
-          your cartridge entered the moderation queue. it stays private until a
-          moderator approves it — you can track its status on your profile.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/profile" className="rk8-btn-primary">
-            view my submissions
-          </Link>
+      <div className="rk8-panel rk8-arrive mt-8 max-w-2xl p-5 md:p-6" role="status">
+        <p className="flex items-center gap-2.5 text-xl font-semibold"><Check size={26} className="text-go" /> Your game is in for review</p>
+        <p className="mt-3">Nobody else sees it until a moderator has said yes. Your account page shows how it is going.</p>
+        <div className="mt-6 flex flex-wrap gap-4">
+          <Link href="/profile" className="rk8-btn-primary">My account</Link>
           <button
-            type="button"
-            className="rk8-btn-ghost"
+            type="button" className="rk8-btn-ghost"
             onClick={() => {
               setDone(null);
               setFile(null);
@@ -118,19 +114,17 @@ export function ContributeForm({ slotsLeft }: { slotsLeft: number }) {
               setProgress(0);
             }}
           >
-            submit another
+            Share another
           </button>
         </div>
       </div>
     );
-  }
 
   const system = systemId ? getSystem(systemId) : undefined;
-
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6">
-      {/* rom drop zone */}
+    <form onSubmit={onSubmit} className="mt-8 flex max-w-2xl flex-col gap-7">
       <label
+        data-own-drop
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -142,22 +136,14 @@ export function ContributeForm({ slotsLeft }: { slotsLeft: number }) {
           const f = e.dataTransfer.files[0];
           if (f) onFile(f);
         }}
-        className={`notch-tr flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 border border-dashed p-6 text-center transition-colors ${
-          dragOver ? "border-cp-yellow bg-surface" : "border-line"
+        className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[3px] border-dashed p-6 text-center ${
+          dragOver ? "border-coin bg-surface" : "border-rim"
         }`}
       >
-        <span className="font-mono text-sm text-text">
-          {file ? file.name : "drop the rom here, or click to browse"}
-        </span>
-        <span className="hud-label">
-          {file
-            ? `${(file.size / MB).toFixed(1)} MB`
-            : "MAX 256 MB · MOST CONSOLE / ARCADE / DOS / FLASH FORMATS"}
-        </span>
+        <span className="break-all text-lg font-semibold">{file ? file.name : "Drop the game's file here, or press to choose it"}</span>
+        <span className="text-dim">{file ? `${(file.size / MB).toFixed(1)} MB` : "Up to 256 MB"}</span>
         <input
-          type="file"
-          name="rom"
-          className="sr-only"
+          type="file" name="rom" className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) onFile(f);
@@ -165,170 +151,78 @@ export function ContributeForm({ slotsLeft }: { slotsLeft: number }) {
         />
       </label>
 
-      {detected && (
-        <p className="hud-label text-cp-cyan">
-          DETECTED // {getSystem(detected)?.shortName ?? detected} — override below
-          if wrong
-        </p>
-      )}
-
-      {/* metadata grid */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="title" full>
-          <input
-            ref={titleRef}
-            name="title"
-            required
-            maxLength={120}
-            className="rk8-input"
-            placeholder="e.g. Lan Master"
-          />
+      <div className="grid items-start gap-6 sm:grid-cols-2">
+        <Field label="Name" className="sm:col-span-2">
+          <input ref={titleRef} name="title" required maxLength={120} className="rk8-input" />
         </Field>
-
-        <Field label="system">
-          <select
-            value={systemId}
-            onChange={(e) => setSystemId(e.target.value)}
-            required
-            className="rk8-input"
-          >
-            <option value="">— select —</option>
+        <Field label="Machine" hint={detected ? `The file looks like ${getSystem(detected)?.name ?? detected}` : undefined}>
+          <select value={systemId} onChange={(e) => setSystemId(e.target.value)} required className="rk8-input">
+            <option value="">Choose a machine</option>
             {MANUFACTURERS.map((m) => (
               <optgroup key={m.id} label={m.label}>
-                {systemsFor(m.id).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
+                {systemsFor(m.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </optgroup>
             ))}
           </select>
         </Field>
-
-        <Field label="license you're attesting">
+        <Field label="Why it may be shared">
           <select name="licenseClass" required className="rk8-input">
-            <option value="homebrew">homebrew</option>
-            <option value="public_domain">public domain</option>
-            <option value="open">open / freely licensed</option>
+            <option value="homebrew">I made it, or its maker gives it away</option>
+            <option value="public_domain">Public domain</option>
+            <option value="open">Open licence</option>
           </select>
         </Field>
-
-        <Field label="year (optional)">
-          <input
-            name="year"
-            type="number"
-            min={1970}
-            max={2100}
-            className="rk8-input"
-            placeholder="2011"
-          />
+        <Field label="Year, if you know it">
+          <input name="year" type="number" min={1970} max={2100} className="rk8-input" />
         </Field>
-
-        <Field label="players (optional)">
-          <input
-            name="players"
-            type="number"
-            min={1}
-            max={8}
-            className="rk8-input"
-            placeholder="1"
-          />
+        <Field label="Players, if you know it">
+          <input name="players" type="number" min={1} max={8} className="rk8-input" />
         </Field>
-
-        <Field label="description (optional)" full>
-          <textarea
-            name="description"
-            maxLength={2000}
-            rows={3}
-            className="rk8-input resize-y"
-            placeholder="what is it, why it's worth playing…"
-          />
+        <Field label="What is it like?" hint="A sentence or two, or leave it empty" className="sm:col-span-2">
+          <textarea name="description" maxLength={2000} rows={3} className="rk8-input resize-y" />
         </Field>
-
-        <Field label="cover image (optional)" full>
+        <Field label="Cover" hint="PNG, JPEG or WebP up to 5 MB, or leave it empty" className="sm:col-span-2">
           <input
-            name="cover"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="rk8-input file:mr-3 file:border-0 file:bg-surface-2 file:px-3 file:py-1 file:font-mono file:text-dim"
+            name="cover" type="file" accept="image/png,image/jpeg,image/webp"
+            className="rk8-input file:mr-3 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:py-1 file:font-semibold file:text-white"
           />
         </Field>
       </div>
 
       {system?.bios && (
-        <p className="hud-label text-cp-cyan">
-          NOTE // {system.shortName} needs a BIOS to run — players supply their
-          own via the BIOS vault. never include BIOS files in your upload.
-        </p>
+        <p className="text-dim">Players add the BIOS for {system.name} themselves. Never put a BIOS file into your upload.</p>
       )}
 
-      {/* attestation */}
-      <label className="flex items-start gap-3 border border-line bg-surface p-4">
-        <input
-          type="checkbox"
-          name="attestation"
-          required
-          className="mt-1 h-4 w-4 accent-cp-yellow"
-        />
-        <span className="font-mono text-[13px] leading-relaxed text-dim">
-          I have the right to share this file — it is homebrew, public domain, or
-          openly licensed — and I accept the Submission Policy. Commercial ROMs
-          are removed and repeat infringers are banned.
+      <label className="flex items-start gap-3">
+        <input type="checkbox" name="attestation" required className="mt-1 h-5 w-5 shrink-0" />
+        <span>
+          I have the right to share this file. It is homebrew, public domain, or openly licensed, and I accept the submission
+          policy. Commercial games are removed and repeat infringers are banned.
         </span>
       </label>
 
-      {error && (
-        <p
-          role="alert"
-          className="border border-cp-red/50 bg-cp-red/10 p-3 font-mono text-sm text-cp-red"
-        >
-          {error}
-        </p>
-      )}
-
-      {busy && (
-        <div className="flex flex-col gap-1">
-          <div className="h-1 w-full bg-surface-2">
-            <div
-              className="h-full bg-cp-yellow transition-[width]"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <span className="hud-data">UPLOADING // {progress}%</span>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="hud-label">
-          {slotsLeft > 0
-            ? `${slotsLeft} of 3 submission slots free`
-            : "no free slots — wait for a pending review"}
-        </span>
-        <button
-          type="submit"
-          disabled={busy || slotsLeft <= 0}
-          className="rk8-btn-primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {busy ? "transmitting…" : "submit for review"}
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" disabled={busy || slotsLeft <= 0} data-busy={busy ? "" : undefined} className="rk8-btn-primary">
+          {busy ? <Faces busy progress={progress} /> : <Faces progress={0} />}
+          {busy && (
+            <span aria-hidden className="rk8-run bg-go text-ink" style={{ clipPath: `inset(0 ${100 - progress}% 0 0)` }}>
+              <Faces busy progress={progress} />
+            </span>
+          )}
         </button>
+        <span className="text-dim">
+          {slotsLeft > 0 ? `You can have 3 games in review at a time, ${slotsLeft} more now.` : "Three of your games are in review. Wait for one of them first."}
+        </span>
       </div>
     </form>
   );
 }
 
-function Field({
-  label,
-  full,
-  children,
-}: {
-  label: string;
-  full?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className={`flex flex-col gap-1 ${full ? "sm:col-span-2" : ""}`}>
-      <span className="hud-label">{label}</span>
-      {children}
-    </label>
-  );
-}
+/** the key's two wordings, in the same place */
+const Faces = ({ busy, progress }: { busy?: boolean; progress: number }) => (
+  <span className="rk8-stack">
+    <span data-off={busy ? "" : undefined}>Send for review</span>
+    <span data-off={busy ? undefined : ""} className="tabular-nums">{progress}% sent</span>
+  </span>
+);

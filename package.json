@@ -2,10 +2,11 @@
   "name": "rk8",
   "version": "0.1.0",
   "private": true,
-  "description": "RK8:// — browser-based retro gaming platform. Every cartridge ever mounted.",
+  "description": "Play the old games you have, in your browser.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:site": "node scripts/build-site.mjs",
     "start": "next start",
     "lint": "next lint",
     "db:push": "drizzle-kit push",

@@ -1,27 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Page } from "@/components/ui/Page";
 
 export const metadata: Metadata = {
-  title: "DMCA Policy // rk8",
+  title: "Copyright and takedowns",
   description:
     "Copyright takedown policy, designated agent, counter-notice procedure, and repeat-infringer policy.",
 };
 
 export default function DmcaPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-      <p className="hud-label text-cp-red">/// DMCA</p>
-      <h1 className="mb-2 mt-1 font-mono text-3xl font-bold text-text">
-        Copyright &amp; Takedown Policy
-      </h1>
-      <p className="prose-legal mb-10 text-dim">
-        RK8 respects the intellectual property rights of others and complies with
-        the Digital Millennium Copyright Act (17 U.S.C. § 512). This page
-        explains how to submit a takedown notice, how to file a counter-notice,
-        and our policy for repeat infringers.
-      </p>
+    <Page
+      title="Copyright and takedowns"
+      intro={
+        <>
+          RK8 respects the intellectual property rights of others and complies with
+          the Digital Millennium Copyright Act (17 U.S.C. § 512). This page
+          explains how to submit a takedown notice, how to file a counter-notice,
+          and our policy for repeat infringers.
+        </>
+      }
+    >
 
-      <article className="prose-legal flex flex-col gap-6">
+      <article className="mt-10 flex max-w-[68ch] flex-col gap-10 leading-relaxed">
         <Section title="1. We host community-submitted content">
           <p>
             RK8 is a non-commercial fan project. Games in the community library
@@ -69,7 +70,7 @@ export default function DmcaPage() {
           </ol>
           <p>
             The fastest way to submit a complete notice is the{" "}
-            <span className="text-text">report</span> button on any game page
+            <span className="font-semibold">report</span> button on any game page
             (choose &ldquo;DMCA notice&rdquo;), which collects each required
             element. To prevent abuse, a notice is confirmed by a one-time link
             sent to the contact email you provide; the listing is reviewed once
@@ -79,11 +80,9 @@ export default function DmcaPage() {
         </Section>
 
         {/* clearly-marked operator placeholder — fill before going live */}
-        <section className="border border-cp-yellow/50 bg-cp-yellow/5 p-5">
-          <p className="hud-label mb-3 text-cp-yellow">
-            /// OPERATOR: REPLACE BEFORE LAUNCH — DESIGNATED AGENT
-          </p>
-          <div className="prose-legal text-text">
+        <section className="rk8-panel p-5 md:p-6">
+          <p className="mb-3 font-semibold text-coin">Fill in before this site goes public: designated agent</p>
+          <div>
             <p className="font-semibold">Designated Copyright Agent</p>
             <p className="text-dim">
               Name: [DESIGNATED AGENT NAME]
@@ -96,10 +95,10 @@ export default function DmcaPage() {
               <br />
               Phone: [+1 …]
             </p>
-            <p className="mt-3 text-sm text-dim">
+            <p className="mt-3 text-dim">
               To receive DMCA safe-harbor protection, the operator must register
               this designated agent with the U.S. Copyright Office at{" "}
-              <span className="text-text">dmca.copyright.gov</span> and keep these
+              <span className="font-semibold">dmca.copyright.gov</span> and keep these
               details current.
             </p>
           </div>
@@ -168,31 +167,25 @@ export default function DmcaPage() {
         </Section>
       </article>
 
-      <p className="prose-legal mt-10 text-sm text-dim">
+      <p className="mt-10 text-dim">
         See also our{" "}
-        <Link href="/legal" className="text-cp-cyan hover:text-text">
+        <Link href="/legal" className="cmd-link text-coin">
           legal notice
         </Link>{" "}
         and{" "}
-        <Link href="/contact" className="text-cp-cyan hover:text-text">
+        <Link href="/contact" className="cmd-link text-coin">
           contact page
         </Link>
         .
       </p>
-    </div>
+    </Page>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-mono text-lg font-semibold text-text">{title}</h2>
+      <h2 className="text-2xl">{title}</h2>
       {children}
     </section>
   );

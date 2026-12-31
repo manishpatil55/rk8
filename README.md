@@ -1,22 +1,55 @@
-# RK8://
+# rk8
 
-**Browser-native retro gaming platform.** Multi-engine (EmulatorJS + Ruffle +
-js-dos), 38 systems, anonymous instant play, community uploads with moderation,
-and a full DMCA compliance layer. Aesthetic: _Hermes Agent terminal minimalism ×
-Cyberpunk 2077_.
+Play the old games you have, in your browser. 44 machines, from the NES to the
+PlayStation and arcade boards.
 
-> Non-commercial fan project — from one gamer to another. RK8 hosts only
-> homebrew, public-domain, and openly-licensed games, and removes anything else
-> on notice. See [Legal & compliance](#legal--compliance).
+**Try it: [manishpatil55.github.io/rk8](https://manishpatil55.github.io/rk8/)**
+
+- **Your own files.** Add a cartridge dump, a disc, an arcade set, a zip or a whole
+  folder. rk8 works out which machine it belongs to and starts it. Files, saves and
+  BIOS files stay in your browser and are never uploaded.
+- **Free games to start with.** Homebrew, shareware and openly licensed games, each
+  with its terms on its page and its source in [SEED_LICENSES.md](SEED_LICENSES.md).
+- **Controls.** Keyboard and gamepad, with keys you can change for each machine.
+- **Saves.** It picks up where you stopped, and there are save slots where the
+  emulator supports them.
+
+rk8 comes with no commercial games and no BIOS files, and doesn't link to any. It
+is a non-commercial fan project. The emulators are
+[EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) with
+[libretro](https://github.com/libretro) cores,
+[Ruffle](https://github.com/ruffle-rs/ruffle) and
+[js-dos](https://github.com/caiiiycuk/js-dos), all self-hosted.
+
+---
+
+## Two builds
+
+| | Files only | Full |
+| --- | --- | --- |
+| Made with | `npm run build:site` | `npm run build` |
+| Needs | any host for plain files | a Node server |
+| Your own games, saves, controls, free games | yes | yes |
+| A games folder read by itself (`my-games/`) | no | yes, on your own computer |
+| Accounts, sharing games, moderation, play counts, saves on other devices | no | yes |
+
+The files-only build is what runs on GitHub Pages. `scripts/build-site.mjs` leaves
+out the pages that need a server, puts the ones in `site/app` over the rest, and
+copies the emulators and free games next to them. It writes to `out/`; set
+`SITE_URL` if it will live somewhere else. Three free games whose makers never
+stated a licence are left out of it.
+
+N64, DS, PSP, Saturn, Jaguar and 3DO use threads, which browsers only allow on a page
+sent with special headers. GitHub Pages can't send those, so `site/public/sw.js`
+adds them, and the first heavy game loads its page twice.
 
 ---
 
 ## Quick start
 
 ```bash
-npm install            # also fetches engine runtimes (postinstall)
-npm run setup:engines  # (re)provision EmulatorJS / Ruffle / js-dos into public/engines
-npm run seed           # mount the legal starter library (idempotent)
+npm install            # also fetches the emulators (postinstall)
+npm run seed           # adds the free games; safe to run again
 npm run dev            # http://localhost:3000
 ```
 
@@ -44,6 +77,8 @@ npx next build         # production build
 | --- | --- |
 | `npm run dev` | Boot the app (DB auto-creates + self-heals). |
 | `npm run build` / `npm start` | Production build / serve. |
+| `npm run build:site` | Plain files for GitHub Pages, in `out/`. |
+| `npm test` | Unit tests. |
 | `npm run setup:engines` | Provision engine runtimes into `public/engines/` (never committed). |
 | `npm run seed` | Mount the legal starter library; writes `SEED_LICENSES.md`. Idempotent. |
 | `npm run db:push` | Push schema changes (Drizzle) — the dev schema-change workflow. |
@@ -85,7 +120,7 @@ flowchart TD
   end
 
   subgraph Config["Single source of truth"]
-    SYS["src/config/systems.config.ts — 38 systems"]
+    SYS["src/config/systems.config.ts — 44 systems"]
   end
 
   UI --> MW --> AUTH
@@ -230,7 +265,7 @@ the **designated copyright agent** and contact addresses. Before going live you
 **must**:
 
 1. Fill in the agent name, organization, mailing address, email, and phone on
-   `/dmca` and `/contact` (search for `OPERATOR: REPLACE BEFORE LAUNCH`).
+   `/dmca` and `/contact` (search for "Fill in before this site goes public").
 2. Register the designated agent with the U.S. Copyright Office at
    **dmca.copyright.gov** (required for §512 safe-harbor protection) and keep it
    current.

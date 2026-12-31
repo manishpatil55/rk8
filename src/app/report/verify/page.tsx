@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Page } from "@/components/ui/Page";
 import { verifyReport } from "@/lib/reports";
 
-export const metadata: Metadata = { title: "confirm notice // rk8" };
+export const metadata: Metadata = { title: "Confirm a notice" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -27,43 +28,28 @@ export default async function VerifyPage({
     }
   }
 
+  const policy = <Link href="/dmca" className="cmd-link text-coin">copyright page</Link>;
+  if (state === "error")
+    return (
+      <Page
+        title="This link doesn't work any more"
+        intro={
+          <>
+            It may have been mistyped or already used. If you still wish to file a takedown notice, please submit it again
+            from the game page, or contact our designated agent on the {policy}.
+          </>
+        }
+      />
+    );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-start gap-4 px-4 py-24 md:px-6">
-      {state === "error" ? (
+    <Page
+      title={state === "already" ? "This notice was already confirmed" : "Your notice is confirmed"}
+      intro={
         <>
-          <p className="hud-label text-cp-red">/// INVALID LINK</p>
-          <h1 className="font-mono text-2xl text-text">
-            this confirmation link is invalid or expired
-          </h1>
-          <p className="prose-legal max-w-xl text-dim">
-            The link may have been mistyped or already used. If you still wish to
-            file a takedown notice, please submit it again from the game page, or
-            contact our designated agent on the{" "}
-            <Link href="/dmca" className="text-cp-cyan hover:text-text">
-              DMCA page
-            </Link>
-            .
-          </p>
+          Thank you. A moderator has been alerted and will review the notice. If it is not actioned sooner, the listing is
+          removed automatically within 72 hours of confirmation. The full policy is on the {policy}.
         </>
-      ) : (
-        <>
-          <p className="hud-label text-cp-yellow">/// NOTICE CONFIRMED</p>
-          <h1 className="font-mono text-2xl text-text">
-            {state === "already"
-              ? "this notice was already confirmed"
-              : "your takedown notice is confirmed"}
-          </h1>
-          <p className="prose-legal max-w-xl text-dim">
-            Thank you. A moderator has been alerted and will review the notice. If
-            it is not actioned sooner, the listing is removed automatically within
-            72 hours of confirmation. See our full{" "}
-            <Link href="/dmca" className="text-cp-cyan hover:text-text">
-              takedown policy
-            </Link>
-            .
-          </p>
-        </>
-      )}
-    </div>
+      }
+    />
   );
 }

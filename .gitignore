@@ -15,6 +15,9 @@ data/
 *.db
 *.db-journal
 
+# the owner's own games, read by the shelf
+my-games/
+
 # seed downloads cache
 .seed-cache/
 

@@ -1,5 +1,3 @@
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -17,9 +15,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
-    // DB-backed suites open SQLite under RK8_DATA_DIR; keep it off the repo's data/
+    // gives every file its own RK8_DATA_DIR, off the repo's data/
+    setupFiles: ["./test/setup.ts"],
     env: {
-      RK8_DATA_DIR: path.join(tmpdir(), "rk8-vitest"),
       APP_URL: "http://localhost:3000",
     },
   },

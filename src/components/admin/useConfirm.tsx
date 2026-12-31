@@ -22,7 +22,7 @@ export interface ConfirmOptions {
   body?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** red confirm affordance for destructive actions (takedown / ban) */
+  /** for what can't be undone */
   danger?: boolean;
   /** show a text field; its trimmed value is what the promise resolves to */
   input?: ConfirmInput;
@@ -93,7 +93,7 @@ export function useConfirm() {
       onClick={(e) => {
         if (e.target === dialogRef.current) settle(null); // backdrop click
       }}
-      className="notch-tr m-auto w-[calc(100vw-2rem)] max-w-md border bg-surface p-5 text-text backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="rk8-panel m-auto w-[calc(100vw-2rem)] max-w-md p-5 text-text md:p-6"
     >
       {pending && (
         <form
@@ -101,13 +101,11 @@ export function useConfirm() {
             e.preventDefault();
             onConfirm();
           }}
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-4"
         >
-          <p id={titleId} className="hud-label text-cp-yellow">
-            /// {pending.title}
-          </p>
+          <h2 id={titleId} className="text-2xl">{pending.title}</h2>
           {pending.body && (
-            <p id={bodyId} className="font-mono text-sm text-dim">
+            <p id={bodyId} className="text-dim">
               {pending.body}
             </p>
           )}
@@ -123,13 +121,13 @@ export function useConfirm() {
               className="rk8-input w-full"
             />
           )}
-          <div className="mt-1 flex justify-end gap-2">
+          <div className="mt-1 flex flex-wrap gap-3">
             <button
               type="button"
               className="rk8-btn-ghost"
               onClick={() => settle(null)}
             >
-              {pending.cancelLabel ?? "cancel"}
+              {pending.cancelLabel ?? "Cancel"}
             </button>
             <button
               ref={confirmRef}
@@ -140,7 +138,7 @@ export function useConfirm() {
                   : "rk8-btn-primary"
               }
             >
-              {pending.confirmLabel ?? "confirm"}
+              {pending.confirmLabel ?? "Yes"}
             </button>
           </div>
         </form>

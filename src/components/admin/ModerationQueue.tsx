@@ -3,7 +3,9 @@
 import { useCallback, useState } from "react";
 import { PlayerFrame } from "@/components/player/PlayerFrame";
 import { getSystem } from "@/config/systems.config";
+import { bytes } from "@/lib/client/words";
 import { useConfirm } from "./useConfirm";
+import { useSay } from "./useSay";
 
 export interface QueueItem {
   id: string;
@@ -22,8 +24,8 @@ export interface QueueItem {
   submitter: { id: string; label: string } | null;
 }
 
-type Toast = { text: string; tone: "info" | "error" } | null;
 type GameAction = "approve" | "reject" | "takedown";
+const DID: Record<GameAction, string> = { approve: "approved", reject: "not accepted", takedown: "taken down" };
 
 /**
  * The moderation queue — one card per pending submission with in-browser
@@ -42,27 +44,23 @@ export function ModerationQueue({
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast>(null);
+  const { say, toast } = useSay();
   const { confirm, dialog } = useConfirm();
 
-  const say = useCallback((text: string, tone: "info" | "error" = "info") => {
-    setToast({ text, tone });
-    window.setTimeout(() => setToast(null), 3200);
-  }, []);
 
   const moderate = useCallback(
     async (item: QueueItem, action: GameAction) => {
       const reason = (reasons[item.id] ?? "").trim();
       if ((action === "reject" || action === "takedown") && !reason) {
-        say(`${action} needs a reason`, "error");
+        say("Write a reason first.", "error");
         return;
       }
       if (
         action === "takedown" &&
         (await confirm({
-          title: "confirm takedown",
-          body: `takedown "${item.title}"? this is permanent and deletes the file.`,
-          confirmLabel: "takedown",
+          title: "Take it down?",
+          body: `This deletes the file of ${item.title} for good.`,
+          confirmLabel: "Take down",
           danger: true,
         })) === null
       )
@@ -79,9 +77,9 @@ export function ModerationQueue({
         if (!res.ok) throw new Error(data.message || data.error || "failed");
         setQueue((q) => q.filter((g) => g.id !== item.id));
         if (preview === item.id) setPreview(null);
-        say(`${item.title} — ${action}d`);
+        say(`${item.title}: ${DID[action]}.`);
       } catch (e) {
-        say(e instanceof Error ? e.message : "action failed", "error");
+        say(e instanceof Error ? e.message : "That didn't work. Try again.", "error");
       } finally {
         setBusy(null);
       }
@@ -93,10 +91,10 @@ export function ModerationQueue({
     async (item: QueueItem) => {
       if (!item.submitter) return;
       const reason = await confirm({
-        title: "ban uploader",
-        body: `ban ${item.submitter.label}? this revokes their sessions immediately.`,
-        input: { placeholder: "reason (required)", required: true },
-        confirmLabel: "ban",
+        title: "Ban this account?",
+        body: `${item.submitter.label} is signed out everywhere at once and can't share games any more.`,
+        input: { placeholder: "Reason", required: true },
+        confirmLabel: "Ban",
         danger: true,
       });
       if (reason === null) return; // cancelled; the modal enforces a non-empty reason
@@ -110,9 +108,9 @@ export function ModerationQueue({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || data.error || "failed");
-        say(`${item.submitter.label} banned // sessions revoked`);
+        say(`${item.submitter.label} is banned.`);
       } catch (e) {
-        say(e instanceof Error ? e.message : "ban failed", "error");
+        say(e instanceof Error ? e.message : "The ban didn't work. Try again.", "error");
       } finally {
         setBusy(null);
       }
@@ -120,61 +118,37 @@ export function ModerationQueue({
     [confirm, say],
   );
 
-  if (queue.length === 0) {
-    return (
-      <div className="border border-line/50 p-8 text-center">
-        <p className="hud-label mb-1 text-cp-yellow">/// QUEUE CLEAR</p>
-        <p className="font-mono text-sm text-dim">no pending submissions.</p>
-      </div>
-    );
-  }
+  if (queue.length === 0) return <p className="text-lg">Nothing is waiting for review.{toast}</p>;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {queue.map((item) => {
         const system = getSystem(item.systemId);
         const isBusy = busy === item.id;
         const reason = reasons[item.id] ?? "";
         return (
-          <article key={item.id} className="notch-tr border bg-surface p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <p className="hud-label mb-1">
-                  /// {system?.name.toUpperCase() ?? item.systemId.toUpperCase()}
-                  <span className="ml-3 text-dim">{item.licenseClass.replace("_", " ")}</span>
-                </p>
-                <h3 className="font-mono text-lg text-text">{item.title}</h3>
-              </div>
-              <p className="hud-data">
-                {(item.sizeBytes / 1024 / 1024).toFixed(2)} MB
-                {item.year ? ` // ${item.year}` : ""} //{" "}
-                {item.submitter ? item.submitter.label : "seed"}
-              </p>
-            </div>
-
-            <p className="mt-1 break-all font-mono text-xs text-dim">
-              {item.romFileName} · sha {item.romSha256.slice(0, 16)}…
+          <article key={item.id} className="rk8-panel p-5 md:p-6">
+            <h3 className="text-xl font-bold">{item.title}</h3>
+            <p className="mt-1 text-dim">
+              {system?.name ?? item.systemId}
+              {item.year ? `, ${item.year}` : ""}, {item.licenseClass.replace("_", " ")}, {bytes(item.sizeBytes)}, from{" "}
+              {item.submitter ? item.submitter.label : "the starter games"}
             </p>
-
-            {item.description && (
-              <p className="prose-legal mt-3 max-w-2xl text-sm text-dim">
-                {item.description}
-              </p>
-            )}
-            {item.licenseNote && (
-              <p className="mt-2 font-mono text-xs text-cp-cyan">
-                attestation: {item.licenseNote}
-              </p>
-            )}
+            <p className="mt-1 break-all text-sm text-dim">
+              {item.romFileName}, SHA-256 {item.romSha256.slice(0, 16)}
+            </p>
+            {item.description && <p className="mt-3 max-w-[68ch]">{item.description}</p>}
+            {item.licenseNote && <p className="mt-2 max-w-[68ch] break-words text-dim">{item.licenseNote}</p>}
 
             {/* in-browser preview-play (authed rom route) */}
             {preview === item.id && system && (
               <div className="mt-4">
                 <PlayerFrame
+                  inline
                   systemId={item.systemId}
                   title={item.title}
                   slug={item.slug}
-                  romSha256={item.romSha256}
+                  gameKey={item.romSha256}
                   rom={{
                     kind: "url",
                     url: `/api/admin/rom/${item.id}`,
@@ -191,20 +165,21 @@ export function ModerationQueue({
               onChange={(e) =>
                 setReasons((r) => ({ ...r, [item.id]: e.target.value }))
               }
-              placeholder="reason (required for reject / takedown)"
+              placeholder="Reason, needed to turn it down"
+              aria-label={`Reason for ${item.title}`}
               maxLength={500}
               className="rk8-input mt-4 w-full"
             />
 
             {/* actions */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 className="rk8-btn-ghost"
                 disabled={isBusy}
                 onClick={() => setPreview((p) => (p === item.id ? null : item.id))}
               >
-                {preview === item.id ? "close preview" : "preview"}
+                {preview === item.id ? "Close the game" : "Try it"}
               </button>
               <button
                 type="button"
@@ -212,7 +187,7 @@ export function ModerationQueue({
                 disabled={isBusy}
                 onClick={() => moderate(item, "approve")}
               >
-                approve
+                Approve
               </button>
               <button
                 type="button"
@@ -220,7 +195,7 @@ export function ModerationQueue({
                 disabled={isBusy}
                 onClick={() => moderate(item, "reject")}
               >
-                reject
+                Turn down
               </button>
               <button
                 type="button"
@@ -228,7 +203,7 @@ export function ModerationQueue({
                 disabled={isBusy}
                 onClick={() => moderate(item, "takedown")}
               >
-                takedown
+                Take down
               </button>
               {canBan && item.submitter && (
                 <button
@@ -237,7 +212,7 @@ export function ModerationQueue({
                   disabled={isBusy}
                   onClick={() => ban(item)}
                 >
-                  ban uploader
+                  Ban the sender
                 </button>
               )}
             </div>
@@ -245,19 +220,7 @@ export function ModerationQueue({
         );
       })}
 
-      {toast && (
-        <p
-          role={toast.tone === "error" ? "alert" : "status"}
-          aria-live={toast.tone === "error" ? "assertive" : "polite"}
-          className={`fixed bottom-4 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 border bg-bg px-4 py-2 text-center font-mono text-xs ${
-            toast.tone === "error"
-              ? "border-cp-red text-cp-red"
-              : "border-cp-yellow text-cp-yellow"
-          }`}
-        >
-          {toast.text}
-        </p>
-      )}
+      {toast}
       {dialog}
     </div>
   );

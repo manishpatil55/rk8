@@ -1,15 +1,12 @@
-import { Suspense } from "react";
 import { LibraryBrowser } from "@/components/library/LibraryBrowser";
-import { LibrarySkeleton } from "@/components/library/LibrarySkeleton";
 import { listApprovedGames } from "@/lib/games";
 
 /** library changes only on moderation events — ISR keeps it CDN-cacheable */
 export const revalidate = 300;
 
 export const metadata = {
-  title: "Library // RK8://",
-  description:
-    "Browse the full RK8 system matrix — homebrew, public-domain and open-licensed games across every classic console, handheld, arcade board, computer, DOS and Flash.",
+  title: "Free games",
+  description: "Free, openly licensed games for old consoles, handhelds and computers. They play in the browser.",
 };
 
 export default async function LibraryPage() {
@@ -28,9 +25,5 @@ export default async function LibraryPage() {
     playCount: g.playCount,
   }));
 
-  return (
-    <Suspense fallback={<LibrarySkeleton />}>
-      <LibraryBrowser games={items} />
-    </Suspense>
-  );
+  return <LibraryBrowser games={items} />;
 }

@@ -1,420 +1,682 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   RK8 DESIGN SYSTEM — "HERMES // NIGHT CITY"
-   Skeleton: terminal-grade monospace minimalism (hairlines, micro-labels, restraint)
-   Skin:     CP2077 — signal yellow accents, cyan data, notched corners, glitch
-             in exactly three places (hero load / card hover / player boot)
-   Dark-only. No drop shadows. Depth = hairlines + the rare glow.
+   RK8, "no signal"
+   With nothing inserted, an old television shows plain blue. That blue is the
+   page. Colour comes from the games: each machine brings its own plastic.
+   Boldness lives in the cartridges; everything around them stays quiet.
+
+   Components sit in their own layer, so a utility on an element always wins.
    ========================================================================== */
 
 @theme {
-  /* canvas */
-  --color-bg: #0a0a0c;
-  --color-surface: #101014;
-  --color-surface-2: #16161c;
-  --color-line: #2a2a33;
+  --color-bg: #161f8c; /* the page */
+  --color-surface: #232ea6; /* raised: panels, bars, dialogs */
+  --color-surface-2: #0f1669; /* sunk: fields, wells, shelves in shadow */
+  --color-surface-3: #303dc4; /* a raised thing under the pointer */
+  --color-line: #4350cf; /* dividers */
+  --color-rim: #7985f0; /* the edge of anything you can type in or switch */
+  --color-signal: #2b3df2; /* the television itself, no game in */
 
-  /* ink */
-  --color-text: #e8e6e1;
-  --color-dim: #8a8a95;
+  --color-text: #ffffff;
+  --color-dim: #c3caff; /* the only second text colour */
+  --color-ink: #10143f; /* lettering on anything light */
 
-  /* accents — yellow is THE accent: edges, text, thin bars. never fills. */
-  --color-cp-yellow: #fcee0a;
-  --color-cp-cyan: #00f0ff;
-  --color-cp-red: #ff003c;
+  --color-coin: #ffd426; /* the one thing to press */
+  --color-go: #7dffb2; /* on, saved, connected; on-screen display lettering */
+  --color-stop: #ff8a7a; /* gone wrong, about to delete */
+  --color-heart: #ff5470;
 
-  /* manufacturer chips — desaturated, tiny, never loud */
-  --color-mfr-nintendo: #9e4a44; /* dusty red */
-  --color-mfr-sega: #4a6b8a;     /* steel blue */
-  --color-mfr-nec: #6e5f7e;      /* muted violet */
-  --color-mfr-atari: #a87c32;    /* amber */
-  --color-mfr-playstation: #5a6472; /* sony slate */
-  --color-mfr-snk: #c9c4b4;      /* ivory */
-  --color-mfr-arcade: #7e4a5e;   /* cabinet maroon */
-  --color-mfr-computers: #4f7a6a;/* phosphor green, desaturated */
-  --color-mfr-dos: #8a7f5c;      /* beige-box */
-  --color-mfr-flash: #7a5a3a;    /* amber-orange, muted */
+  --font-display: var(--font-dela), "Dela Gothic One", Impact, sans-serif;
+  --font-sans: var(--font-zero), var(--font-archivo), Archivo, system-ui, sans-serif;
+  --font-osd: var(--font-dot), "DotGothic16", monospace;
 
-  /* type — JetBrains Mono (display/UI), IBM Plex Sans (body + ALL legal text) */
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
-  --font-sans: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
+  /* small lettering is never thin */
+  --text-xs: 0.875rem;
+  --text-xs--font-weight: 600;
+  --text-sm: 0.9375rem;
+  --text-sm--font-weight: 500;
 
-  --tracking-hud: 0.18em;
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 
-/* ---------------------------------------------------------------------------
-   base
---------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --notch: 12px; /* the CP2077 clipped corner, 10–14px, 45° */
     color-scheme: dark;
   }
-
+  /* the same set, late at night with the lights off */
+  :root[data-theme="night"] {
+    --color-bg: #0b0f36;
+    --color-surface: #181f5c;
+    --color-surface-2: #060822;
+    --color-surface-3: #252e80;
+    --color-line: #2d3789;
+    --color-rim: #6b77dc;
+    --color-signal: #151d6e;
+  }
   * {
     border-color: var(--color-line);
   }
-
   html {
     background: var(--color-bg);
+    scroll-padding-top: 6rem;
+    /* the page keeps its width when a list gets shorter than the window */
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--color-line) var(--color-surface-2);
   }
-
   body {
     background: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.6;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
   }
-
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   ::selection {
-    background: var(--color-cp-yellow);
-    color: var(--color-bg);
+    background: var(--color-coin);
+    color: var(--color-ink);
   }
-
-  /* visible yellow focus everywhere — quality floor, not a feature */
-  :focus-visible {
-    outline: 1px solid var(--color-cp-yellow);
-    outline-offset: 2px;
+  /* seen from the sofa, so it has to be loud. Never taken away, only drawn
+     around the whole label when the control inside it is hidden. */
+  :focus-visible,
+  label:has(> input.sr-only:focus-visible) {
+    outline: 3px solid var(--color-coin);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
-
   a {
-    text-decoration: none;
     color: inherit;
+    text-decoration: none;
   }
-
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: var(--color-bg); }
-  ::-webkit-scrollbar-thumb { background: var(--color-line); border: 2px solid var(--color-bg); }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-dim); }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  select option,
+  select optgroup {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+  dialog::backdrop {
+    background: rgb(4 6 32 / 0.72);
+  }
 }
 
-/* ---------------------------------------------------------------------------
-   utilities — geometry, hud type, hairlines
---------------------------------------------------------------------------- */
-@utility notch-tr {
-  /* single clipped corner, top-right */
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--notch)) 0,
-    100% var(--notch),
-    100% 100%,
-    0 100%
-  );
+/* lettering a television draws over the picture. Only ever used on a screen. */
+@utility osd {
+  font-family: var(--font-osd);
+  color: var(--color-go);
+  text-shadow: 2px 2px 0 rgb(0 0 0 / 0.55);
 }
-
-@utility notch-bl {
-  /* single clipped corner, bottom-left */
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 100%,
-    var(--notch) 100%,
-    0 calc(100% - var(--notch))
-  );
-}
-
-@utility hud-label {
-  /* uppercase wide-tracked micro-label: SYS // SNES · STATUS // ONLINE */
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--tracking-hud);
-  text-transform: uppercase;
-  color: var(--color-dim);
-}
-
-@utility hud-data {
-  /* cyan data readout: 326 GAMES INDEXED */
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-cp-cyan);
-}
-
 @utility cmd-link {
-  /* lowercase command nav: > library */
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
 }
-
-@utility prose-legal {
-  /* legal pages drop the terminal voice — genuinely readable */
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.75;
-  color: var(--color-text);
-}
-
-/* ---------------------------------------------------------------------------
-   glitch language — used in EXACTLY three places. nothing loops.
---------------------------------------------------------------------------- */
-
-/* 1 · hero wordmark: one-time 600ms RGB split on load, then a slow 4s cursor */
-@keyframes rk8-hero-glitch {
-  0%   { text-shadow: 0 0 transparent; transform: translateX(0); }
-  10%  { text-shadow: -3px 0 var(--color-cp-cyan), 3px 0 var(--color-cp-red); transform: translateX(2px); }
-  20%  { text-shadow: 3px 0 var(--color-cp-cyan), -3px 0 var(--color-cp-red); transform: translateX(-2px); }
-  35%  { text-shadow: -2px 0 var(--color-cp-cyan), 2px 0 var(--color-cp-red); transform: translateX(1px); }
-  50%  { text-shadow: 2px 0 var(--color-cp-cyan), -2px 0 var(--color-cp-red); transform: translateX(-1px); clip-path: inset(20% 0 30% 0); }
-  55%  { clip-path: none; }
-  70%  { text-shadow: -1px 0 var(--color-cp-cyan), 1px 0 var(--color-cp-red); transform: translateX(0); }
-  100% { text-shadow: 0 0 transparent; transform: translateX(0); }
-}
-
-.rk8-hero-glitch {
-  animation: rk8-hero-glitch 600ms steps(8, end) 1;
-}
-
-@keyframes rk8-cursor {
-  0%, 45%  { opacity: 1; }
-  50%, 95% { opacity: 0; }
-  100%     { opacity: 1; }
-}
-
-.rk8-cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 1em;
-  margin-left: 0.12em;
-  background: var(--color-cp-yellow);
-  vertical-align: text-bottom;
-  animation: rk8-cursor 4s step-end infinite; /* the single permitted loop: a cursor is a cursor */
-}
-
-/* 2 · card hover: 120ms micro-glitch as the card powers on */
-@keyframes rk8-card-glitch {
-  0%   { transform: translate(0); }
-  33%  { transform: translate(2px, 0); clip-path: inset(10% 0 80% 0); }
-  66%  { transform: translate(-2px, 0); clip-path: inset(70% 0 10% 0); }
-  100% { transform: translate(0); clip-path: none; }
-}
-
-.rk8-card {
-  position: relative;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  transition: border-color 120ms linear;
-}
-
-.rk8-card::after {
-  /* 3%-opacity scanlines, fade in on hover */
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 2px,
-    rgb(0 240 255 / 0.03) 2px,
-    rgb(0 240 255 / 0.03) 3px
+/* light falling on a coloured wall: one colour, a little brighter up high */
+@utility lit {
+  background-color: var(--wall);
+  background-image: radial-gradient(
+    110% 130% at 74% -10% in oklab,
+    color-mix(in oklab, var(--wall), white 20%),
+    transparent 72%
   );
-  opacity: 0;
-  transition: opacity 160ms linear;
 }
 
-.rk8-card:hover,
-.rk8-card:focus-within {
-  border-color: var(--color-cp-yellow);
-}
+@layer components {
+  /* -------------------------------------------------------------------------
+     keys: every button is a key cap with a visible edge, and goes down when
+     hit. Its words stay on one line.
+  ------------------------------------------------------------------------- */
+  .rk8-btn-primary,
+  .rk8-btn-ghost {
+    --cap: var(--color-surface);
+    --edge: var(--color-surface-2);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0.45em 1.05em 0.5em;
+    border: 0;
+    border-radius: 8px;
+    background: var(--cap);
+    box-shadow: 0 4px 0 var(--edge);
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color 120ms linear, transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
+  }
+  .rk8-btn-primary {
+    --cap: var(--color-coin);
+    --edge: #b98d00;
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .rk8-btn-primary:hover:not(:disabled) {
+    --cap: #ffe067;
+  }
+  .rk8-btn-ghost:hover:not(:disabled) {
+    --cap: var(--color-surface-3);
+  }
+  .rk8-btn-primary:active:not(:disabled),
+  .rk8-btn-ghost:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--edge);
+  }
+  /* on a panel the cap needs a brighter plastic than the panel */
+  .rk8-panel .rk8-btn-ghost:where(:not(.rk8-btn-danger)),
+  .rk8-menu .rk8-btn-ghost:where(:not(.rk8-btn-danger)) {
+    --cap: var(--color-surface-3);
+  }
+  .rk8-panel .rk8-btn-ghost:where(:not(.rk8-btn-danger)):hover:not(:disabled) {
+    --cap: var(--color-line);
+  }
+  .rk8-btn-primary:disabled:not([data-busy]),
+  .rk8-btn-ghost:disabled:not([data-busy]) {
+    opacity: 0.45;
+  }
+  /* a dark cap: red lettering can't be read on the lighter ones */
+  .rk8-btn-ghost.rk8-btn-danger {
+    --cap: var(--color-surface-2);
+    --edge: rgb(0 0 0 / 0.45);
+    color: var(--color-stop);
+  }
+  .rk8-btn-ghost.rk8-btn-danger:hover:not(:disabled) {
+    --cap: color-mix(in srgb, var(--color-surface-2), #000 40%);
+  }
+  .rk8-btn-big {
+    min-height: 3.5rem;
+    padding-inline: 1.55em;
+    font-size: 1.125rem;
+  }
 
-.rk8-card:hover::after,
-.rk8-card:focus-within::after {
-  opacity: 1;
-}
+  /* something runs across the key: held down, or working */
+  .rk8-run {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    border-radius: inherit;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 240ms var(--ease-out);
+  }
+  .rk8-hold .rk8-run {
+    background: var(--color-stop);
+    color: var(--color-ink);
+  }
+  .rk8-hold[data-holding] .rk8-run {
+    clip-path: inset(0);
+    transition: clip-path var(--hold) linear;
+  }
+  /* every wording lies in the same place, so the key never changes size */
+  .rk8-stack {
+    display: inline-grid;
+    place-items: center;
+  }
+  .rk8-stack > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    transition: opacity 160ms linear;
+  }
+  .rk8-stack > [data-off] {
+    opacity: 0;
+  }
 
-.rk8-card:hover .rk8-card-img {
-  animation: rk8-card-glitch 120ms steps(3, end) 1;
-}
+  .rk8-input {
+    min-height: 2.75rem;
+    padding: 0.4em 0.75em;
+    border: 2px solid var(--color-rim);
+    border-radius: 6px;
+    background-color: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: 1rem;
+  }
+  .rk8-input::placeholder {
+    color: var(--color-dim);
+    opacity: 1;
+  }
+  .rk8-input[aria-invalid="true"] {
+    border-color: var(--color-stop);
+  }
+  select.rk8-input {
+    appearance: none;
+    padding-right: 2.6rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 0.95rem;
+    text-overflow: ellipsis;
+  }
+  input[type="search"].rk8-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--color-coin);
+  }
 
-/* library grid: skip layout+paint for off-screen cartridges so a large catalog
-   stays cheap to scroll. intrinsic size ~ one card so the scrollbar won't jump. */
-.rk8-lib-grid > * {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 17rem;
-}
+  .rk8-panel {
+    border-radius: 10px;
+    background: var(--color-surface);
+  }
 
-/* 3 · player boot: 200ms scanline wipe, then one CRT power-on flicker */
-@keyframes rk8-scanline-wipe {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-}
+  .rk8-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 120ms linear;
+  }
+  .rk8-chip:hover {
+    background: var(--color-surface-3);
+  }
+  .rk8-chip[aria-pressed="true"] {
+    background: #ffffff;
+    color: var(--color-ink);
+  }
 
-.rk8-scanline-wipe {
-  transform-origin: top;
-  animation: rk8-scanline-wipe 200ms linear 1;
-}
+  /* -------------------------------------------------------------------------
+     the shelf: a board runs under every row, games stand on it. Titles start
+     where the board starts, on the same line as the headings.
+  ------------------------------------------------------------------------- */
+  .rk8-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 42vw), 1fr));
+    row-gap: 1.75rem;
+  }
+  .rk8-shelf-small {
+    grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 42vw), 1fr));
+  }
+  .rk8-shelf > * {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    /* a big collection stays cheap to scroll; the size matches a real card, so
+       the scrollbar doesn't move about while rows appear */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 19rem;
+  }
+  /* one board, from the first game to the end of the row, however few stand on
+     it. Each piece reaches a hair into the next, so no seams show. */
+  .rk8-shelf {
+    overflow-x: clip;
+  }
+  .rk8-shelf > * {
+    overflow-clip-margin: 1px;
+  }
+  .rk8-shelf > :last-child {
+    content-visibility: visible;
+  }
+  .rk8-stand {
+    position: relative;
+    padding: 0.9rem 0.9rem 13px;
+  }
+  .rk8-stand::after {
+    content: "";
+    position: absolute;
+    inset: auto -1px 0 0;
+    height: 13px;
+    background: var(--color-line);
+  }
+  .rk8-shelf > :last-child > .rk8-stand::after {
+    right: -100vw;
+  }
+  .rk8-media {
+    display: block;
+    position: relative;
+    aspect-ratio: 1;
+    transform-origin: 50% 100%;
+    transition: transform 160ms var(--ease-snap);
+  }
+  a:hover > .rk8-media,
+  a:focus-visible > .rk8-media,
+  button:hover > .rk8-media,
+  button:focus-visible > .rk8-media {
+    transform: translateY(-9px);
+  }
 
-@keyframes rk8-crt-on {
-  0%   { opacity: 0; transform: scaleY(0.004) scaleX(0.6); }
-  35%  { opacity: 1; transform: scaleY(0.004) scaleX(1); }
-  60%  { transform: scaleY(0.6) scaleX(1); }
-  75%  { transform: scaleY(1.02) scaleX(1); }
-  100% { opacity: 1; transform: scaleY(1) scaleX(1); }
-}
+  /* what stands on the shelf while this browser looks up what is on it */
+  .rk8-ghost {
+    border-radius: 6px;
+    background: var(--color-surface);
+  }
 
-.rk8-crt-on {
-  animation: rk8-crt-on 380ms ease-out 1;
-}
+  /* -------------------------------------------------------------------------
+     a menu grows out of the button that opened it
+  ------------------------------------------------------------------------- */
+  .rk8-menu {
+    position: fixed;
+    inset: auto;
+    top: var(--top);
+    left: var(--left);
+    margin: 0;
+    min-width: 15rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 0 0 2px var(--color-line);
+    clip-path: var(--from);
+    opacity: 0;
+    transition: clip-path 200ms var(--ease-out), opacity 90ms linear 110ms, overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  .rk8-menu:popover-open {
+    clip-path: inset(-2px round 14px);
+    opacity: 1;
+    transition: clip-path 240ms var(--ease-out), opacity 60ms linear, overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+  .rk8-menu > * {
+    opacity: 0;
+    transition: opacity 120ms linear;
+  }
+  .rk8-menu:popover-open > * {
+    opacity: 1;
+    transition-delay: 90ms;
+  }
+  @starting-style {
+    .rk8-menu:popover-open {
+      clip-path: var(--from);
+      opacity: 0;
+    }
+    .rk8-menu:popover-open > * {
+      opacity: 0;
+    }
+  }
+  .rk8-menu-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 7px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .rk8-menu-item:hover,
+  .rk8-menu-item:focus-visible {
+    background: var(--color-surface-3);
+  }
+  .rk8-menu-item:focus-visible {
+    outline-offset: -3px;
+  }
 
-/* hero boot-log — one-time staggered reveal as the terminal "powers up".
-   Each line carries its own inline animation-delay; nothing loops. */
-@keyframes rk8-boot-line {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-.rk8-boot-line {
-  animation: rk8-boot-line 280ms ease-out backwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rk8-boot-line { animation: none; }
-}
+  /* the search rolls out of its icon, first across, then down */
+  @keyframes rk8-unroll {
+    0% { clip-path: inset(0.25rem 0.25rem calc(100% - 3rem) calc(100% - 3rem) round 8px); }
+    50% { clip-path: inset(0 0 calc(100% - 3.75rem) 0 round 12px); }
+    100% { clip-path: inset(0 0 0 0 round 12px); }
+  }
+  .rk8-unroll {
+    animation: rk8-unroll 340ms var(--ease-out) 1 backwards;
+  }
 
-/* reduced motion: every glitch collapses to instant state changes */
-@media (prefers-reduced-motion: reduce) {
-  .rk8-hero-glitch,
-  .rk8-cursor,
-  .rk8-card:hover .rk8-card-img,
-  .rk8-scanline-wipe,
-  .rk8-crt-on {
-    animation: none !important;
+  /* -------------------------------------------------------------------------
+     one marker for the chosen tab, which slides to the next one
+  ------------------------------------------------------------------------- */
+  .rk8-glide {
+    position: relative;
+  }
+  .rk8-glider {
+    position: absolute;
+    left: 0;
+    width: var(--w, 0);
+    transform: translateX(var(--x, 0));
+    pointer-events: none;
+  }
+  .rk8-glide[data-ready] .rk8-glider {
+    transition: transform 280ms var(--ease-out), width 280ms var(--ease-out);
+  }
+  .rk8-segments {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 9px;
+    background: var(--color-surface-2);
+    box-shadow: inset 0 0 0 2px var(--color-rim);
+  }
+  .rk8-segments > button {
+    position: relative;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: 6px;
+    color: var(--color-dim);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 160ms linear;
+  }
+  .rk8-segments > button:hover {
+    color: var(--color-text);
+  }
+  .rk8-segments > [aria-pressed="true"] {
+    color: var(--color-ink);
+  }
+  .rk8-segments > .rk8-glider {
+    top: 4px;
+    bottom: 4px;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+
+  /* a switch: the knob is soft, it squashes when it is pushed across */
+  .rk8-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 3.4rem;
+    height: 2rem;
+    padding: 3px;
+    border: 2px solid var(--color-rim);
+    border-radius: 99px;
+    background: var(--color-surface-2);
+    transition: background-color 160ms linear, border-color 160ms linear;
+  }
+  .rk8-toggle > span {
+    display: block;
+    width: 1.375rem;
+    height: 1.375rem;
+    transition: transform 240ms var(--ease-snap);
+  }
+  .rk8-toggle > span > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--color-dim);
+    transition: transform 120ms var(--ease-out), background-color 160ms linear;
+  }
+  [aria-checked="true"] > .rk8-toggle,
+  .rk8-toggle[aria-checked="true"] {
+    border-color: var(--color-go);
+    background: var(--color-go);
+  }
+  [aria-checked="true"] > .rk8-toggle > span,
+  .rk8-toggle[aria-checked="true"] > span {
+    transform: translateX(1.4rem);
+  }
+  [aria-checked="true"] > .rk8-toggle > span > span,
+  .rk8-toggle[aria-checked="true"] > span > span {
+    background: var(--color-ink);
+  }
+  :active > .rk8-toggle > span > span {
+    transform: scale(1.24, 0.82);
+  }
+  [data-pushed="true"] > .rk8-toggle > span > span {
+    animation: rk8-squash-on 300ms var(--ease-out) 1;
+  }
+  [data-pushed="false"] > .rk8-toggle > span > span {
+    animation: rk8-squash-off 300ms var(--ease-out) 1;
+  }
+
+  /* counts roll like the counter on a tape deck */
+  .rk8-odo {
+    display: inline-flex;
+    height: 1.2em;
+    overflow: hidden;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk8-odo > span {
+    display: block;
+    transition: transform 420ms var(--ease-out);
+  }
+  .rk8-odo > span > span {
+    display: block;
+    height: 1.2em;
+  }
+
+  /* a tick is drawn, not shown */
+  .rk8-check path {
+    stroke-dasharray: 1;
+    animation: rk8-draw 320ms 60ms var(--ease-out) 1 backwards;
+  }
+
+  /* the heart fills up like a bottle */
+  .rk8-heart .rk8-level {
+    transform: translateY(0);
+    transition: transform 620ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .rk8-heart[data-full] .rk8-level {
+    transform: translateY(-27px);
+  }
+  .rk8-heart[data-moving] .rk8-wave {
+    animation: rk8-slosh 620ms linear 1;
+  }
+
+  /* in the hand: follows the pull, and slides back in when let go */
+  .rk8-grab {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    transform-origin: 50% 90%;
+    transition: transform 420ms cubic-bezier(0.2, 1.25, 0.35, 1);
+  }
+  .rk8-grab[data-held] {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  /* going in: the one big movement, and only when a game starts */
+  .rk8-insert {
+    animation: rk8-insert 520ms cubic-bezier(0.3, 0.8, 0.4, 1) 1;
+  }
+  /* the picture arriving */
+  .rk8-tune-in {
+    animation: rk8-tune-in 260ms ease-out 1;
+  }
+  /* real things taking over from their ghosts, all at once */
+  .rk8-arrive {
+    animation: rk8-arrive 220ms linear 1;
+  }
+  .rk8-leave {
+    animation: rk8-arrive 220ms linear 1 reverse forwards;
+  }
+
+  /* set by the front page before it paints, cleared once the games are read */
+  .rk8-waiting,
+  .rk8-waiting-hero {
+    display: none;
+  }
+  [data-returning] .rk8-waiting,
+  [data-returning="playing"] .rk8-waiting-hero {
+    display: block;
+  }
+  /* there is a games folder only where RK8 runs on the player's own computer */
+  html:not([data-local]) .rk8-waiting-folder {
+    display: none !important;
+  }
+  [data-returning="playing"] .rk8-newcomer {
+    display: none;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   primitives
---------------------------------------------------------------------------- */
-
-/* the dominant action: ▶ PLAY. yellow as edge + text, fills only on hover. */
-.rk8-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6em;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-cp-yellow);
-  background: transparent;
-  border: 1px solid var(--color-cp-yellow);
-  padding: 0.8em 1.6em;
-  cursor: pointer;
-  transition: background-color 120ms linear, color 120ms linear;
-  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
+@keyframes rk8-insert {
+  0% { transform: translateY(-70%); }
+  60% { transform: translateY(6%); }
+  100% { transform: translateY(0); }
+}
+@keyframes rk8-tune-in {
+  0% { clip-path: inset(49% 0 49% 0); }
+  100% { clip-path: inset(0); }
+}
+@keyframes rk8-arrive {
+  0% { opacity: 0; }
+}
+@keyframes rk8-draw {
+  0% { stroke-dashoffset: 1; }
+}
+@keyframes rk8-slosh {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-24px); }
+}
+@keyframes rk8-squash-on {
+  35% { transform: scale(1.36, 0.7); }
+  70% { transform: scale(0.92, 1.08); }
+}
+@keyframes rk8-squash-off {
+  35% { transform: scale(1.36, 0.7); }
+  70% { transform: scale(0.92, 1.08); }
 }
 
-.rk8-btn-primary:hover,
-.rk8-btn-primary:focus-visible {
-  background: var(--color-cp-yellow);
-  color: var(--color-bg);
+/* the lights go down: the new colours spread from the switch */
+[data-wipe]::view-transition-old(root),
+[data-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-.rk8-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6em;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-dim);
-  background: transparent;
-  border: 1px solid var(--color-line);
-  padding: 0.7em 1.2em;
-  cursor: pointer;
-  transition: border-color 120ms linear, color 120ms linear;
-}
-
-.rk8-btn-ghost:hover,
-.rk8-btn-ghost:focus-visible {
-  border-color: var(--color-cp-yellow);
-  color: var(--color-text);
-}
-
-.rk8-btn-danger {
-  color: var(--color-cp-red);
-  border-color: var(--color-cp-red);
-}
-
-/* hairline section rule with optional /// label slot */
-.rk8-rule {
-  border-top: 1px solid var(--color-line);
-}
-
-/* form input — terminal field: square, hairline, yellow focus edge */
-.rk8-input {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--color-text);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-line);
-  padding: 0.6em 0.8em;
-  outline: none;
-  transition: border-color 120ms linear;
-}
-.rk8-input:focus {
-  border-color: var(--color-cp-yellow);
-}
-.rk8-input::placeholder {
-  color: var(--color-dim);
-}
-
-/* ---------------------------------------------------------------------------
-   ambient — a faint CRT screen filter over the whole canvas. Static (no loop),
-   reduced-motion-safe, pointer-events-none, sits above content but below the
-   header (z-50) and the command palette (z-[60]). Depth without noise.
---------------------------------------------------------------------------- */
-.rk8-ambient {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  background:
-    /* signal-yellow glow blob, top-left — the Hermes "epic" ambient bloom */
-    radial-gradient(48% 42% at 8% -4%, rgb(252 238 10 / 0.06) 0%, transparent 62%),
-    /* cyan data-glow blob, bottom-right — CP2077 cool counterweight */
-    radial-gradient(46% 46% at 100% 88%, rgb(0 240 255 / 0.05) 0%, transparent 60%),
-    /* vignette — pulls focus to center */
-    radial-gradient(ellipse at 50% 38%, transparent 56%, rgb(0 0 0 / 0.38) 100%),
-    /* phosphor dot-grid lattice (Hermes signature) — 32px terminal mesh */
-    radial-gradient(rgb(252 238 10 / 0.03) 1px, transparent 1px),
-    /* fine scanlines */
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 2px,
-      rgb(232 230 225 / 0.015) 2px,
-      rgb(232 230 225 / 0.015) 3px
-    );
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    32px 32px,
-    100% 100%;
-}
-
-/* fractal-noise grain (old-Hermes signature) — soft-light film grain over the
-   whole canvas. Static, pointer-events-none, sits just above .rk8-ambient. */
-.rk8-noise {
-  position: fixed;
-  inset: 0;
-  z-index: 31;
-  pointer-events: none;
-  opacity: 0.035;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
-/* command palette — the "agent terminal" surface */
-.rk8-cmdk-item[data-active="true"] {
-  background: var(--color-surface-2);
-  border-color: var(--color-cp-yellow);
-  color: var(--color-text);
+/* smooth, or not at all */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  /* holding a key down is not decoration, it still shows how long is left */
+  .rk8-hold[data-holding] .rk8-run {
+    transition: clip-path var(--hold) steps(6) !important;
+  }
 }

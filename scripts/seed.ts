@@ -1,6 +1,6 @@
 /**
  * RK8 seed — mounts the starter library: legal homebrew / open-licensed /
- * freeware-with-permission games spanning 9 system families + DOS + Flash.
+ * freeware-with-permission games for consoles, DOS and Flash.
  *
  * Sources and licenses for every title are written to SEED_LICENSES.md.
  * Re-runnable: games are deduped by ROM SHA-256; existing rows are kept.
@@ -14,6 +14,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 import { db, schema } from "../src/db";
 import { getSystem } from "../src/config/systems.config";
 import { sql } from "drizzle-orm";
+import freeGames from "./free-games.json";
 
 /** fixed bundle timestamp so .jsdos zips are byte-identical across seed runs
  *  (fflate defaults mtime to wall-clock, which would re-hash DOS games every run) */
@@ -31,6 +32,8 @@ interface SeedEntry {
   url: string;
   /** pick a single file out of a downloaded zip */
   pick?: RegExp;
+  /** when the file at the source ends in something the machine doesn't use */
+  ext?: string;
   /** build a .jsdos bundle from the zip; value = autoexec lines after mount */
   dosRun?: string[];
   coverUrl?: string;
@@ -43,14 +46,12 @@ interface SeedEntry {
   genre?: string;
   players?: number;
   staffPick?: boolean;
-  /** skip silently if the URL has died */
-  optional?: boolean;
 }
 
 const rb = (repo: string, file: string) =>
   `https://raw.githubusercontent.com/retrobrews/${repo}/master/${file}`;
 
-const SEEDS: SeedEntry[] = [
+const PICKED: SeedEntry[] = [
   /* ── NES ── */
   {
     title: "Lan Master",
@@ -102,7 +103,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("nes-games", "driar.nes"),
     coverUrl: rb("nes-games", "driar.png"),
     licenseClass: "homebrew",
-    license: "Free NES homebrew by Stefan Adolfsson & David Eriksson, distributed with permission via the retrobrews collection",
+    license: "CC-BY-NC-3.0, by Stefan Adolfsson & David Eriksson. Terms: https://raw.githubusercontent.com/retrobrews/nes-games/master/driar.txt",
     description: "Pastel-soaked precision platformer. Deceptively cute, genuinely hard.",
     year: 2012,
     genre: "Platformer",
@@ -131,7 +132,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("gbc-games", "geometrix.gbc"),
     coverUrl: rb("gbc-games", "geometrix.png"),
     licenseClass: "open",
-    license: "Open-source homebrew by AntonioND, distributed via the retrobrews collection",
+    license: "GPL-3.0, by AntonioND. Source code and home: https://github.com/AntonioND/geometrix",
     description: "Match-three with falling shapes and a relentless speed curve.",
     genre: "Puzzle",
     players: 1,
@@ -145,7 +146,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("gba-games", "anguna.gba"),
     coverUrl: rb("gba-games", "anguna.png"),
     licenseClass: "open",
-    license: "Open-source homebrew (GPL) by Nathan Tolbert (gauauu) — bitethechili.com/anguna",
+    license: "Free to share in binary form, by Nathan Tolbert (gauauu). Terms and credits: https://raw.githubusercontent.com/retrobrews/gba-games/master/anguna.txt",
     description: "A complete Zelda-like dungeon crawler: items, bosses, secrets. The benchmark GBA homebrew.",
     year: 2008,
     publisher: "Bite the Chili",
@@ -162,7 +163,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("md-games", "dragonscastle.bin"),
     coverUrl: rb("md-games", "dragonscastle.png"),
     licenseClass: "homebrew",
-    license: "Free homebrew by Sik (sikthehedgehog), distributed with permission via the retrobrews collection",
+    license: "Zlib, by Javier Degirolmo (Sik). Source code and home: https://github.com/sikthehedgehog/dragon",
     description: "Castlevania-flavored action platformer built from scratch for the Mega Drive.",
     genre: "Platformer",
     players: 1,
@@ -175,7 +176,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("md-games", "miniplanets.bin"),
     coverUrl: rb("md-games", "miniplanets.png"),
     licenseClass: "homebrew",
-    license: "Free homebrew by Playmedusa, distributed with permission via the retrobrews collection",
+    license: "Zlib, by Javier Degirolmo (Sik). Source code and home: https://github.com/sikthehedgehog/miniplanets",
     description: "Hop between tiny rotating planets collecting stars before the clock dies. Mario Galaxy logic, 16-bit body.",
     genre: "Arcade",
     players: 1,
@@ -189,7 +190,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("sms-games", "astroforce.sms"),
     coverUrl: rb("sms-games", "astroforce.png"),
     licenseClass: "homebrew",
-    license: "Free homebrew (SMS Power! community release), distributed with permission via the retrobrews collection",
+    license: "Homebrew by Enrique Ruiz (Eruiz00), no licence stated. Home: https://www.smspower.org",
     description: "Full-length R-Type-school shmup for the Master System — weapons, stages, bosses, no mercy.",
     genre: "Shoot-em-up",
     players: 1,
@@ -201,7 +202,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("sms-games", "datastorm.sms"),
     coverUrl: rb("sms-games", "datastorm.png"),
     licenseClass: "homebrew",
-    license: "Free homebrew (SMS Power! community release), distributed with permission via the retrobrews collection",
+    license: "Unlicense, by haroldoop. Terms: https://raw.githubusercontent.com/retrobrews/sms-games/master/datastorm.txt",
     description: "Fast-scrolling data-run arcade action.",
     genre: "Arcade",
     players: 1,
@@ -215,7 +216,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("atari2600-games", "anguna.bin"),
     coverUrl: rb("atari2600-games", "anguna.png"),
     licenseClass: "open",
-    license: "Open-source homebrew by Nathan Tolbert (gauauu) — the 2600 demake of Anguna",
+    license: "Homebrew by Nathan Tolbert (gauauu), no licence stated. Home: http://www.bitethechili.com/anguna2600/",
     description: "The GBA dungeon crawler crushed into 4K of 6502. Somehow still a Zelda-like.",
     genre: "Adventure",
     players: 1,
@@ -227,7 +228,7 @@ const SEEDS: SeedEntry[] = [
     url: rb("atari2600-games", "bitquest.bin"),
     coverUrl: rb("atari2600-games", "bitquest.png"),
     licenseClass: "homebrew",
-    license: "Free homebrew, distributed with permission via the retrobrews collection",
+    license: "Homebrew by Brian Shea, no licence stated. Home: https://metalbabble.com",
     description: "Minimalist open-world adventure for the 2600.",
     genre: "Adventure",
     players: 1,
@@ -325,9 +326,27 @@ const SEEDS: SeedEntry[] = [
   },
 ];
 
+/** Games whose authors publish them under a licence that allows sharing. The
+ *  licence, author and source of each one are in the file next to this one. */
+const SEEDS: SeedEntry[] = [...PICKED, ...(freeGames as SeedEntry[])];
+
 /* ── helpers ────────────────────────────────────────────────────────────── */
 
 const log = (m: string) => console.log(`[rk8:seed] ${m}`);
+
+const FETCH_TIMEOUT_MS = 45_000;
+const FETCH_CONCURRENCY = 6;
+
+/** warm the download cache in parallel. Failures are ignored here: the main
+ *  loop asks for each file again and reports the ones that are really gone. */
+async function prefetch(urls: string[]): Promise<void> {
+  const queue = [...new Set(urls)];
+  const worker = async () => {
+    for (let url = queue.shift(); url; url = queue.shift())
+      await fetchRom(url).catch(() => {});
+  };
+  await Promise.all(Array.from({ length: FETCH_CONCURRENCY }, worker));
+}
 
 async function fetchCached(url: string): Promise<Buffer> {
   mkdirSync(CACHE, { recursive: true });
@@ -337,6 +356,8 @@ async function fetchCached(url: string): Promise<Buffer> {
   const res = await fetch(url, {
     redirect: "follow",
     headers: { "user-agent": "rk8-seed (non-commercial homebrew library)" },
+    // these are small hobby servers: a dead one must not hang the whole run
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const buf = Buffer.from(await res.arrayBuffer());
@@ -394,6 +415,10 @@ const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
   let inserted = 0;
   let skipped = 0;
   const licenseLines: string[] = [];
+  const offline: string[] = [];
+
+  log(`fetching ${SEEDS.length} games ...`);
+  await prefetch(SEEDS.flatMap((s) => (s.coverUrl ? [s.url, s.coverUrl] : [s.url])));
 
   for (const seed of SEEDS) {
     const system = getSystem(seed.systemId);
@@ -403,16 +428,16 @@ const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
     try {
       raw = await fetchRom(seed.url);
     } catch (e) {
-      if (seed.optional) {
-        log(`skip (source offline): ${seed.title}`);
-        continue;
-      }
-      throw new Error(`${seed.title}: ${(e as Error).message}`);
+      // one dead mirror must not cost you the other games; re-run to retry
+      offline.push(seed.title);
+      licenseLines.push(seedLicenseLine(seed));
+      log(`skip (source offline): ${seed.title} — ${(e as Error).message}`);
+      continue;
     }
 
     /* transform: zip-pick or jsdos-bundle */
     let rom = raw;
-    let ext = path.extname(new URL(seed.url).pathname).toLowerCase();
+    let ext = seed.ext ?? path.extname(new URL(seed.url).pathname).toLowerCase();
     if (seed.dosRun) {
       rom = buildJsdosBundle(raw, seed.dosRun);
       ext = ".jsdos";
@@ -454,7 +479,8 @@ const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
     if (seed.coverUrl) {
       try {
         const cover = await fetchRom(seed.coverUrl);
-        coverKey = `covers/${hash}.png`;
+        const type = path.extname(new URL(seed.coverUrl).pathname).toLowerCase();
+        coverKey = `covers/${hash}${type || ".png"}`;
         storagePut(coverKey, cover);
       } catch {
         log(`cover offline for ${seed.title} — placeholder will render`);
@@ -507,6 +533,8 @@ const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
   );
 
   log(`done — ${inserted} mounted, ${skipped} already present. SEED_LICENSES.md written.`);
+  if (offline.length > 0)
+    log(`${offline.length} source(s) offline: ${offline.join(", ")}. Run the seed again later.`);
   process.exit(0);
 })().catch((e) => {
   console.error(`[rk8:seed] FAILED: ${e.message}`);

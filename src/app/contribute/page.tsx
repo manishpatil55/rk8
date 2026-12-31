@@ -1,34 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireUser } from "@/lib/auth/guards";
-import { PENDING_CAP, countPending } from "@/lib/contribute";
 import { ContributeForm } from "@/components/contribute/ContributeForm";
+import { Page } from "@/components/ui/Page";
+import { requireUser } from "@/lib/auth/guards";
+import { countPending, PENDING_CAP } from "@/lib/contribute";
 
-export const metadata: Metadata = { title: "Contribute" };
+export const metadata: Metadata = { title: "Share a game" };
 export const dynamic = "force-dynamic";
 
 export default async function ContributePage() {
   const user = await requireUser("/contribute");
-  const pending = await countPending(user.id);
-  const slotsLeft = Math.max(0, PENDING_CAP - pending);
-
+  const slotsLeft = Math.max(0, PENDING_CAP - (await countPending(user.id)));
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 md:px-6">
-      <p className="hud-label">/// CONTRIBUTE</p>
-      <h1 className="mb-3 mt-1 font-mono text-3xl font-bold text-text">
-        share a cartridge
-      </h1>
-      <p className="mb-8 max-w-xl font-mono text-sm leading-relaxed text-dim">
-        add homebrew, public-domain, or openly-licensed games to the community
-        library. every submission enters a moderation queue and stays private
-        until a moderator approves it. commercial ROMs are removed on sight and
-        repeat infringers are banned — see the{" "}
-        <Link href="/legal" className="text-cp-cyan hover:text-text">
-          submission policy
-        </Link>
-        .
-      </p>
+    <Page
+      title="Share a game"
+      intro={
+        <>
+          For games you made, or that are free for everybody to pass on. A moderator looks at each one before anybody else
+          sees it. Commercial games are removed, and whoever keeps sending them is banned. The{" "}
+          <Link href="/legal" className="cmd-link text-coin">legal notice</Link> has the rules.
+        </>
+      }
+    >
       <ContributeForm slotsLeft={slotsLeft} />
-    </div>
+    </Page>
   );
 }
